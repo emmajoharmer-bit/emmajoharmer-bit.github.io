@@ -1,0 +1,76 @@
+body {
+    background-color: #FAF9F6;
+    color: #155477;
+    font-family: Arial, sans-serif;
+}
+a {
+    color: #487F9E;
+}
+#graph, #music {
+    color: #487F9E;
+}
+.header {
+    background-color: #155477;
+    border-radius: 8px;
+    color: #D9C7B3;
+    text-align: center;
+    padding: 25px;
+    position: relative;
+}
+.maincontent {
+    background-color: #F3EDE5;
+    padding: 25px;
+    margin: 20px auto;
+    max-width: 1000px;
+    border-radius: 8px;
+}
+.video {
+    max-width: 400px;
+    background-color: #E2EDF3;
+    padding: 25px;
+    margin: 20px auto;
+    border-radius: 8px;
+    text-align: center;
+}
+.video iframe {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+}
+.tableauPlaceholder {
+    max-width: 700px;
+    margin: 0 auto;
+}
+.tableauPlaceholder img {
+    max-width: 100%;
+}
+
+#graph {
+    text-align: center;
+}
+
+nav {
+    text-align: center;
+}
+.footer {
+    background-color: #155477;
+    color: #D9C7B3;
+    text-align: center;
+    padding: 20px;
+    margin-top: 30px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.footer a {
+    color: #D9C7B3;
+}
+.maincontent > ol > li + li {
+    margin-top: 8px;
+}
+
+.maincontent > p:first-child {
+    text-align: center;
+    width: 90%;
+    margin-inline: auto;
+}

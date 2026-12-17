@@ -1,0 +1,532 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Rain</title>
+
+    <style>
+        body {
+            margin: 0;
+            background-color: #FAF9F6;
+            color: #155477;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+
+        header {
+            background-color: #155477;
+            color: #D9C7B3;
+            padding: 20px;
+        }
+
+        header h1 {
+            letter-spacing: 3px;
+            margin-bottom: 5px;
+        }
+
+        .game {
+            max-width: 650px;
+            margin: 20px auto;
+            padding: 15px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background-color: #EDE4D8;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .stats strong {
+            display: block;
+            font-size: 25px;
+            margin-top: 5px;
+        }
+
+        canvas {
+            width: 100%;
+            background-color: #E2EDF3;
+            border: 2px solid #155477;
+            border-radius: 12px;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+
+        button {
+            background-color: #155477;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 30px;
+            font-size: 17px;
+            cursor: pointer;
+            margin: 10px;
+        }
+
+        button:hover {
+            background-color: #487F9E;
+        }
+
+        a {
+            color: #487F9E;
+        }
+
+        .instructions {
+            background-color: #EDE4D8;
+            border-radius: 10px;
+            padding: 15px;
+            line-height: 1.7;
+        }
+
+        .scoring {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            column-gap: 16px;
+            margin-bottom: 1em;
+        }
+
+        #message {
+            font-size: 20px;
+            font-weight: bold;
+            min-height: 25px;
+        }
+
+        .progress {
+            background-color: #D9C7B3;
+            border-radius: 20px;
+            height: 18px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        #fill {
+            background-color: #487F9E;
+            height: 100%;
+            width: 0%;
+            transition: width 0.2s;
+        }
+
+        .note {
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>CATCH THE RAIN</h1>
+    <p>Save the Great Salt Lake!</p>
+</header>
+
+<div class="game">
+
+    <a href="fromscratch.html">Back to Lake Bonneville</a>
+
+    <p>
+        The lake needs your help!
+        Catch falling raindrops to restore its water level.
+    </p>
+    <div class="instructions">
+        <strong>How to Play</strong><br>
+
+        <div class="scoring">
+            <span>💧 Blue raindrop: +1 point</span>
+            <span>⭐ Golden raindrop: +5 points</span>
+            <span>🪨 Rock: -3 points</span>
+        </div>
+
+        Use your left and right arrow keys,
+        mouse, or touch to move the bucket.
+
+        Collect at least 50 points in 30 seconds to win!
+    </div>
+    <div class="stats">
+        <div>
+            Score
+            <strong id="score">0</strong>
+        </div>
+
+        <div>
+            Time
+            <strong id="time">30</strong>
+        </div>
+
+        <div>
+            High Score
+            <strong id="best">0</strong>
+        </div>
+    </div>
+
+    <p>Lake Restoration: <span id="percent">0%</span></p>
+
+    <div class="progress">
+        <div id="fill"></div>
+    </div>
+
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+
+    <p id="message">Ready to save the lake?</p>
+
+    <button id="startButton" onclick="startGame()">
+        Start Game
+    </button>
+
+    <p class="note">
+        Inspired by Lake Bonneville and the Great Salt Lake.
+        This is a fictional arcade game, not a scientific model.
+    </p>
+
+</div>
+
+<script>
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let score = 0;
+    let timeLeft = 30;
+    let highScore = 0;
+    let playing = false;
+    let objects = [];
+    let keys = {};
+    let startTime = 0;
+    let lastFrame = 0;
+    let lastSpawn = 0;
+    let animationId;
+
+    try {
+        highScore = Number(
+            localStorage.getItem("rainHighScore")
+        ) || 0;
+    } catch (error) {}
+
+    const bucket = {
+        x: 265,
+        y: 315,
+        width: 70,
+        height: 38
+    };
+
+    function updateStats() {
+
+        document.getElementById("score").textContent = score;
+        document.getElementById("time").textContent = timeLeft;
+        document.getElementById("best").textContent = highScore;
+
+        const percent = Math.min(100, Math.round(score / 50 * 100));
+
+        document.getElementById("percent").textContent =
+            percent + "%";
+
+        document.getElementById("fill").style.width =
+            percent + "%";
+    }
+
+    function drawBackground() {
+
+        // Sky
+        ctx.fillStyle = "#E2EDF3";
+        ctx.fillRect(0, 0, 600, 400);
+
+        // Sun
+        ctx.fillStyle = "#E9C67E";
+        ctx.beginPath();
+        ctx.arc(510, 55, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mountains
+        ctx.fillStyle = "#A9B5BC";
+        ctx.beginPath();
+        ctx.moveTo(0, 250);
+        ctx.lineTo(90, 100);
+        ctx.lineTo(170, 220);
+        ctx.lineTo(270, 75);
+        ctx.lineTo(380, 220);
+        ctx.lineTo(490, 115);
+        ctx.lineTo(600, 250);
+        ctx.lineTo(600, 400);
+        ctx.lineTo(0, 400);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sandy ground
+        ctx.fillStyle = "#D9C7B3";
+        ctx.fillRect(0, 290, 600, 110);
+
+        // Lake grows as score increases
+        const lakeSize = Math.min(score / 50, 1);
+
+        ctx.fillStyle = "#487F9E";
+        ctx.beginPath();
+        ctx.ellipse(
+            300, 390,
+            60 + lakeSize * 230,
+            8 + lakeSize * 30,
+            0, 0, Math.PI * 2
+        );
+        ctx.fill();
+    }
+
+    function drawBucket() {
+
+        ctx.fillStyle = "#155477";
+
+        ctx.beginPath();
+        ctx.moveTo(bucket.x, bucket.y);
+        ctx.lineTo(bucket.x + bucket.width, bucket.y);
+        ctx.lineTo(bucket.x + bucket.width - 10,
+                   bucket.y + bucket.height);
+        ctx.lineTo(bucket.x + 10,
+                   bucket.y + bucket.height);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#A8C5D5";
+        ctx.fillRect(
+            bucket.x - 3, bucket.y,
+            bucket.width + 6, 6
+        );
+    }
+
+    function spawnObject() {
+
+        const random = Math.random();
+
+        let type = "rain";
+
+            if (random < 0.08) {
+            type = "gold";
+        } else if (random < 0.38) {
+            type = "rock";
+        }
+
+        objects.push({
+            x: 20 + Math.random() * 560,
+            y: -20,
+            type: type,
+            speed: 200 + Math.random() * 120
+       + (30 - timeLeft) * 12
+        });
+    }
+
+    function drawObject(object) {
+
+        ctx.beginPath();
+
+        if (object.type === "rock") {
+
+            ctx.fillStyle = "#786D60";
+            ctx.arc(object.x, object.y, 12, 0, Math.PI * 2);
+
+        } else {
+
+            ctx.fillStyle = object.type === "gold"
+                ? "#E9B949"
+                : "#368CCB";
+
+            ctx.moveTo(object.x, object.y - 15);
+
+            ctx.bezierCurveTo(
+                object.x - 20, object.y + 10,
+                object.x - 10, object.y + 19,
+                object.x, object.y + 19
+            );
+
+            ctx.bezierCurveTo(
+                object.x + 10, object.y + 19,
+                object.x + 20, object.y + 10,
+                object.x, object.y - 15
+            );
+        }
+
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawScene() {
+
+        drawBackground();
+
+        objects.forEach(drawObject);
+
+        drawBucket();
+    }
+
+    function gameLoop(now) {
+
+        if (!playing) return;
+
+        const delta = Math.min((now - lastFrame) / 1000, 0.05);
+        lastFrame = now;
+
+        timeLeft = Math.max(
+            0, 30 - Math.floor((now - startTime) / 1000)
+        );
+
+        if (timeLeft === 0) {
+            endGame();
+            return;
+        }
+
+        if (keys["ArrowLeft"]) {
+            bucket.x -= 420 * delta;
+        }
+
+        if (keys["ArrowRight"]) {
+            bucket.x += 420 * delta;
+        }
+
+        bucket.x = Math.max(
+            0, Math.min(600 - bucket.width, bucket.x)
+        );
+
+        if (now - lastSpawn > Math.max(300, 650 - score * 8)) {
+            spawnObject();
+            lastSpawn = now;
+        }
+
+        for (let i = objects.length - 1; i >= 0; i--) {
+
+            const object = objects[i];
+
+            object.y += object.speed * delta;
+
+            const caught =
+                object.x + 10 > bucket.x &&
+                object.x - 10 < bucket.x + bucket.width &&
+                object.y + 15 >= bucket.y &&
+                object.y - 15 <= bucket.y + bucket.height;
+
+            if (caught) {
+
+                if (object.type === "rain") {
+                    score += 1;
+                } else if (object.type === "gold") {
+                    score += 5;
+                } else {
+                    score = Math.max(0, score - 3);
+                }
+
+                objects.splice(i, 1);
+
+            } else if (object.y > 430) {
+
+                objects.splice(i, 1);
+            }
+        }
+
+        updateStats();
+        drawScene();
+
+        animationId = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+
+        cancelAnimationFrame(animationId);
+
+        score = 0;
+        timeLeft = 30;
+        objects = [];
+        keys = {};
+        bucket.x = 265;
+        playing = true;
+
+        startTime = performance.now();
+        lastFrame = startTime;
+        lastSpawn = startTime;
+
+        document.getElementById("message").textContent =
+            "Catch as much rain as you can!";
+
+        document.getElementById("startButton").textContent =
+            "Restart Game";
+
+        updateStats();
+
+        animationId = requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+
+        playing = false;
+
+        if (score > highScore) {
+
+            highScore = score;
+
+            try {
+                localStorage.setItem("rainHighScore", highScore);
+            } catch (error) {}
+        }
+
+        if (score >= 50) {
+
+            document.getElementById("message").textContent =
+                "You saved the lake! Final score: " + score;
+
+        } else {
+
+            document.getElementById("message").textContent =
+                "The lake needs more rain! Final score: " + score;
+        }
+
+        document.getElementById("startButton").textContent =
+            "Play Again";
+
+        updateStats();
+        drawScene();
+    }
+
+    document.addEventListener("keydown", function(event) {
+
+        if (playing &&
+            (event.key === "ArrowLeft" ||
+             event.key === "ArrowRight")) {
+
+            event.preventDefault();
+            keys[event.key] = true;
+        }
+    });
+
+    document.addEventListener("keyup", function(event) {
+        keys[event.key] = false;
+    });
+
+    window.addEventListener("blur", function() {
+        keys = {};
+    });
+
+    function moveBucket(event) {
+
+        if (!playing) return;
+
+        const rect = canvas.getBoundingClientRect();
+
+        const mouseX =
+            (event.clientX - rect.left) * 600 / rect.width;
+
+        bucket.x = Math.max(
+            0, Math.min(
+                600 - bucket.width,
+                mouseX - bucket.width / 2
+            )
+        );
+    }
+
+    canvas.addEventListener("pointermove", moveBucket);
+    canvas.addEventListener("pointerdown", moveBucket);
+
+    updateStats();
+    drawScene();
+
+</script>
+
+</body>
+</html>
